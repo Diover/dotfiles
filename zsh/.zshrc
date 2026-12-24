@@ -37,6 +37,10 @@ export VISUAL="nvim"
 # Use emacs keybindings (Ctrl+A/E, etc.) even though EDITOR=nvim would otherwise select vi mode
 bindkey -e
 
+# Option+Left/Right: move by word (terminal sends xterm-style ESC[1;3D / ESC[1;3C)
+bindkey '^[[1;3D' backward-word
+bindkey '^[[1;3C' forward-word
+
 # vim mode:
 # set -o vi
 
