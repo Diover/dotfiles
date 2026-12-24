@@ -13,7 +13,7 @@ return {
 		view_options = {
 			show_hidden = true,
 			is_always_hidden = function(name, _)
-				return name == "node_modules" or name == ".." or name == ".git"
+				return name == ".." or name == ".git"
 			end,
 		},
 		skip_confirm_for_simple_edits = true,

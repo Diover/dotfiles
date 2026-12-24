@@ -283,26 +283,51 @@ return {
 
 			vim.lsp.config("jdtls", {
 				root_dir = project.make_root_dir({
+					{ "mvnw", "gradlew" },
 					{ "pom.xml", "build.gradle", "build.gradle.kts" },
 					".git",
 				}),
-				cmd = {
-					"jdtls",
-					"--java-executable",
-					jdk21 .. "/bin/java",
-					"--jvm-arg=-javaagent:" .. lombok_jar,
-				},
+				-- One workspace (-data) per project root; mason's wrapper otherwise keys it by cwd,
+				-- so every jdtls instance in a monorepo would share the same workspace.
+				cmd = function(dispatchers, config)
+					local data_dir = vim.fn.stdpath("cache")
+						.. "/jdtls/"
+						.. vim.fn.sha256(config.root_dir or vim.fn.getcwd())
+					return vim.lsp.rpc.start({
+						"jdtls",
+						"--java-executable",
+						jdk21 .. "/bin/java",
+						"--jvm-arg=-javaagent:" .. lombok_jar,
+						"-data",
+						data_dir,
+					}, dispatchers, {
+						cwd = config.cmd_cwd,
+						env = config.cmd_env,
+						detached = config.detached,
+					})
+				end,
+				-- Resolve the eclipse formatter per project root: nearest parent containing .ci/eclipse-formatter.xml.
+				on_init = function(client)
+					local root = client.root_dir
+					if not root then
+						return
+					end
+					local formatter_root = vim.fs.root(root, function(_, path)
+						return vim.uv.fs_stat(path .. "/.ci/eclipse-formatter.xml") ~= nil
+					end)
+					if not formatter_root then
+						return
+					end
+					client.settings = vim.tbl_deep_extend("force", client.settings, {
+						java = { format = { settings = { url = formatter_root .. "/.ci/eclipse-formatter.xml" } } },
+					})
+					client:notify("workspace/didChangeConfiguration", { settings = client.settings })
+				end,
 				init_options = {
 					bundles = bundles,
 				},
 				settings = {
 					java = {
-						format = {
-							settings = {
-								url = (vim.fs.root(vim.api.nvim_buf_get_name(0), { ".git" }) or "")
-									.. "/.ci/eclipse-formatter.xml",
-							},
-						},
 						configuration = {
 							runtimes = runtimes,
 						},

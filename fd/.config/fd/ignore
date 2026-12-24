@@ -3,6 +3,10 @@ node_modules/
 .cache/
 .git/
 .cargo/
+Library/
+target/
+.venv/
+.rustup/
 # Depends on nvim setting
 undodir/
 Caches/

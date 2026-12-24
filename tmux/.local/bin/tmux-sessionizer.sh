@@ -43,7 +43,7 @@ find_dirs() {
   # list TMUX sessions
   if [[ -n "${TMUX}" ]]; then
     current_session=$(tmux display-message -p '#S')
-    tmux list-sessions -F "[OPEN] #{session_name}" 2>/dev/null | grep -vFx "$current_session"
+    tmux list-sessions -F "[OPEN] #{session_name}" 2>/dev/null | grep -vFx "[OPEN] $current_session"
   else
     tmux list-sessions -F "[OPEN] #{session_name}" 2>/dev/null
   fi

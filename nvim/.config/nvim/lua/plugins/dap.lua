@@ -67,6 +67,43 @@ local function get_workspace_python_executable()
 	end
 end
 
+-- neotest-java uses the first jdtls client for every request. With one jdtls per project root
+-- (monorepos), pick the client whose root_dir contains the module dir neotest-java asks about.
+local function neotest_java_deps()
+	local nio = require("nio")
+	local ClientProvider = require("neotest-java.core.spec_builder.compiler.client_provider")
+	local LspCompiler = require("neotest-java.core.spec_builder.compiler.lsp_compiler")
+
+	local providers = {}
+	local client_provider = function(dir)
+		local key = dir:to_string()
+		if not providers[key] then
+			providers[key] = ClientProvider({
+				get_clients = function(opts)
+					return vim.tbl_filter(function(client)
+						return client.root_dir ~= nil and vim.fs.relpath(client.root_dir, key) ~= nil
+					end, vim.lsp.get_clients(opts))
+				end,
+				globpath = nio.fn.globpath,
+				bufadd = vim.fn.bufadd,
+				bufload = vim.fn.bufload,
+				sleep = function(ms)
+					vim.wait(ms, function()
+						return false
+					end)
+				end,
+				hrtime = vim.uv.hrtime,
+			})
+		end
+		return providers[key](dir)
+	end
+
+	return {
+		client_provider = client_provider,
+		lsp_compiler = LspCompiler({ client_provider = client_provider }),
+	}
+end
+
 return {
 	{
 		"mfussenegger/nvim-dap",
@@ -162,7 +199,7 @@ return {
 								-- instances for files containing a parametrize mark (default: false)
 								pytest_discover_instances = true,
 							}),
-							require("neotest-java"),
+							require("neotest-java")({}, neotest_java_deps()),
 						},
 					})
 

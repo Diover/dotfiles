@@ -217,7 +217,9 @@ vim.keymap.set("n", "<leader>wf", ":noautocmd w<CR>", { desc = "[W]rite without 
 
 -- Clear jdtls cache
 vim.keymap.set("n", "<leader>cj", function()
-	vim.fn.system("rm -rf ~/.cache/jdtls ~/Library/Caches/jdtls/")
+	vim.fn.system(
+		"rm -rf ~/.cache/jdtls ~/Library/Caches/jdtls/ " .. vim.fn.shellescape(vim.fn.stdpath("cache") .. "/jdtls")
+	)
 	vim.notify("jdtls cache cleared")
 end, { desc = "[C]lear [J]dtls cache" })
 

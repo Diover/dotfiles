@@ -1,13 +1,35 @@
-# Homebrew
-eval "$(/opt/homebrew/bin/brew shellenv)"
+# Homebrew (static output of `brew shellenv`; calling brew here costs seconds)
+export HOMEBREW_PREFIX="/opt/homebrew"
+export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
+export HOMEBREW_REPOSITORY="/opt/homebrew"
+fpath[1,0]="/opt/homebrew/share/zsh/site-functions"
+export FPATH
+export PATH="/opt/homebrew/bin:/opt/homebrew/sbin${PATH+:$PATH}"
+[ -z "${MANPATH-}" ] || { export MANPATH="${MANPATH%"${MANPATH##*[!:]}"}"; export MANPATH=":${MANPATH#"${MANPATH%%[!:]*}"}"; };
+export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}"
 
 if type brew &>/dev/null
 then
-  FPATH="$(brew --prefix)/share/zsh/site-functions:${FPATH}"
-
   autoload -Uz compinit
-  compinit
+  # Rebuild the dump only when Homebrew added or removed completions; otherwise trust it.
+  if [[ /opt/homebrew/share/zsh/site-functions -nt ~/.zcompdump ]]; then
+    compinit && compdump
+  else
+    compinit -C
+  fi
 fi
+
+# Source a generated script from cache; regenerate when the tool's binary is newer than the cache.
+_zcache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh
+[[ -d $_zcache ]] || mkdir -p $_zcache
+_cached_source() {   # usage: _cached_source <name> <binary> <command...>
+  local f=$_zcache/$1.zsh bin=${commands[$2]}; shift 2
+  [[ -n $bin ]] || return 0
+  if [[ ! -s $f || $bin -nt $f ]]; then
+    "$@" >| $f 2>/dev/null || { rm -f $f; return 0; }
+  fi
+  source $f
+}
 
 export EDITOR="nvim"
 export VISUAL="nvim"
@@ -20,31 +42,14 @@ autoload -U edit-command-line
 zle -N edit-command-line
 bindkey '√' edit-command-line # Option + v
 
-# >>> conda initialize >>>
-# !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$('/Users/ssmirnov/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-if [ $? -eq 0 ]; then
-    eval "$__conda_setup"
-else
-    if [ -f "/Users/ssmirnov/miniconda3/etc/profile.d/conda.sh" ]; then
-        . "/Users/ssmirnov/miniconda3/etc/profile.d/conda.sh"
-    else
-        export PATH="/Users/ssmirnov/miniconda3/bin:$PATH"
-    fi
-fi
-unset __conda_setup
-# <<< conda initialize <<<
-
 source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 # Set up fzf key bindings and fuzzy completion
-source <(fzf --zsh)
+_cached_source fzf fzf fzf --zsh
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --strip-cwd-prefix'
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_ALT_C_COMMAND='fd --type d --hidden --strip-cwd-prefix'
-# Tell ripgrep to ignore .cache when using fzf's interactive search (if applicable)
-export FZF_DEFAULT_OPS="--ripgrep-command 'rg --files --hidden --glob \"!.cache/*\" --glob \"!.cargo/*\" --glob \"!.git/*\" --glob \"!undodir/*\" --glob \"!Caches/*\"'"
 
  # Set the history settings
 HISTSIZE=10000000
@@ -59,7 +64,8 @@ setopt EXTENDED_HISTORY
 unset ZSH_AUTOSUGGEST_USE_ASYNC
 
 # Initialize starship.rs
-eval "$(starship init zsh)"
+# Bake PROMPT2 in at cache time and drop RPROMPT 
+_cached_source starship starship zsh -c 'starship init zsh --print-full-init | grep -vE "^(PROMPT2|RPROMPT)="; print -r -- "PROMPT2=${(q)$(starship prompt --continuation)}"'
 
 # Prompt Engineering starship.rs
 PROMPT_NEEDS_NEWLINE=false

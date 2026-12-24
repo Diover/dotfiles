@@ -42,7 +42,6 @@ return {
 	opts = {
 		prefills = {
 			flags = "--hidden",
-			filesFilter = "!.git/",
 		},
 	},
 	keys = {

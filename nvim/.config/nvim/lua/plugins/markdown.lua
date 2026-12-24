@@ -12,7 +12,13 @@ return {
 			local opts = {
 				completions = { lsp = { enabled = true } },
 				latex = { enabled = false },
-				anti_conceal = { enabled = false },
+				-- Keep rendering in insert mode too; anti_conceal reveals raw text on the cursor line
+				render_modes = { "n", "c", "t", "i" },
+				anti_conceal = { enabled = true },
+				checkbox = {
+					unchecked = { icon = "☐ " },
+					checked = { icon = "☑ " },
+				},
 				file_types = { "markdown", "opencode_output" },
 				-- completions = { blink = { enabled = true } },
 			}

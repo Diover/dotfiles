@@ -50,7 +50,10 @@ return {
 				layout_config = {
 					prompt_position = "top",
 				},
-				file_ignore_patterns = { "^.git/" },
+
+				-- Any pattern also hides LSP results in these folders.
+				-- Better to keep it short here and let rg and fzf handle ignores in their own configs
+				file_ignore_patterns = { "%.git/" },
 
 				-- Needed by live_grep_args
 				vimgrep_arguments = {
@@ -188,7 +191,7 @@ return {
 
 		vim.keymap.set("n", "<leader>sD", function()
 			builtin.find_files({
-				find_command = { "fd", "--type", "directory", "--hidden", "--exclude", ".git", "--exclude", "Library" },
+				find_command = { "fd", "--type", "directory", "--hidden" },
 				cwd = vim.env.HOME,
 				prompt_title = "Find Directory (Home)",
 				attach_mappings = function(_, map)
