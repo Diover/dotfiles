@@ -34,6 +34,9 @@ _cached_source() {   # usage: _cached_source <name> <binary> <command...>
 export EDITOR="nvim"
 export VISUAL="nvim"
 
+# Use emacs keybindings (Ctrl+A/E, etc.) even though EDITOR=nvim would otherwise select vi mode
+bindkey -e
+
 # vim mode:
 # set -o vi
 
